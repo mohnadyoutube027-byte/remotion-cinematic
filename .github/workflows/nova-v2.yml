@@ -1,0 +1,43 @@
+name: NOVA VPN Cinematic V2
+on:
+  workflow_dispatch:
+  push:
+    branches: [nova-video-studio]
+    paths: ['nova-studio/public/v2-assets/**']
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: nova-studio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-noto-core
+      - run: |
+          for name in splash home plans login verify connecting connected telegram sham; do
+            test -s "public/v2-assets/$name.jpg" || exit 1
+          done
+      - run: npm install
+      - run: pip install edge-tts
+      - run: |
+          mkdir -p public out
+          edge-tts --voice ar-SA-HamedNeural --rate=-5% --file nova-v2-voice.txt --write-media public/v2-voice.mp3
+          curl -fL --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/Tajawal-Bold.ttf -o public/Tajawal-Bold.ttf
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NOVA-V2-Voice
+          path: nova-studio/public/v2-voice.mp3
+      - run: npx remotion render nova-v2.jsx NovaV2 out/nova-v2.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NOVA-VPN-Cinematic-V2
+          path: nova-studio/out/nova-v2.mp4
