@@ -1,0 +1,56 @@
+name: NOVA Cinema V3
+on:
+  push:
+    branches: [nova-video-studio]
+    paths: ['scripts/nova-v3-*.mjs', '.github/workflows/nova-v3.yml']
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: Video topic
+        required: true
+        type: string
+      render_4k:
+        description: Render vertical 4K
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check scripts/nova-v3-plan.mjs && node --check scripts/nova-v3-render.mjs && node scripts/nova-v3-plan.mjs --self-test
+      - run: npm ci && npm run check
+  production:
+    if: github.event_name == 'workflow_dispatch'
+    needs: qa
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Generate and render
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          NOVA_TOPIC: ${{ inputs.topic }}
+          NOVA_4K: ${{ inputs.render_4k && '1' || '0' }}
+        run: |
+          node scripts/nova-v3-plan.mjs "$NOVA_TOPIC"
+          node scripts/nova-v3-render.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nova-v3-bilingual
+          path: |
+            nova-v3-storyboard.json
+            out/nova-v3/ar.mp4
+            out/nova-v3/en.mp4
+            out/nova-v3/*.srt
+            out/nova-v3/*-qa.json
+          if-no-files-found: error
