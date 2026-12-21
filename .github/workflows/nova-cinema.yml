@@ -1,0 +1,64 @@
+name: NOVA Cinema QA
+on:
+  push:
+    branches: [nova-video-studio]
+    paths: ['scripts/nova-*.mjs', 'src/nova-cinema.tsx', '.github/workflows/nova-cinema.yml']
+  workflow_dispatch:
+    inputs:
+      production:
+        description: Run full production on configured local runner
+        type: boolean
+        default: false
+      prompt:
+        description: Video creative brief
+        type: string
+        default: "Introduce NOVA Cinema Studio"
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: |
+          for f in scripts/nova-*.mjs; do node --check "$f"; done
+          npm run check
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-core
+          mkdir -p out/nova-smoke
+          npx remotion render src/nova-cinema.tsx NovaCinema out/nova-smoke/ar.mp4 --concurrency=1
+          printf '%s' '{"language":"en","scenes":[{"seconds":5,"title":"NOVA Cinema","narration":"English rendering test","visualPrompt":""}]}' > out/nova-smoke/en.json
+          npx remotion render src/nova-cinema.tsx NovaCinema out/nova-smoke/en.mp4 --props=out/nova-smoke/en.json --concurrency=1
+          for f in out/nova-smoke/*.mp4; do ffprobe -v error -show_format -show_streams "$f"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nova-bilingual-smoke
+          path: out/nova-smoke/*.mp4
+  production:
+    if: github.event_name == 'workflow_dispatch' && inputs.production
+    needs: smoke
+    runs-on: [self-hosted, nova-cinema]
+    timeout-minutes: 120
+    env:
+      NOVA_PIPER_AR: ${{ vars.NOVA_PIPER_AR }}
+      NOVA_PIPER_EN: ${{ vars.NOVA_PIPER_EN }}
+      NOVA_COMFY_WORKFLOW: ${{ vars.NOVA_COMFY_WORKFLOW }}
+      NOVA_BRIEF: ${{ inputs.prompt }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: node -e 'require("fs").writeFileSync("nova-request.json",JSON.stringify({prompt:process.env.NOVA_BRIEF,seconds:60,languages:["ar","en"]}))'
+      - run: node scripts/nova-produce.mjs nova-request.json out/nova
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nova-production
+          path: |
+            out/nova/*.mp4
+            out/nova/results.json
+            out/nova/voice/**/*.srt
