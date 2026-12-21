@@ -5,12 +5,7 @@ on:
     paths: ['scripts/nova-*.mjs', 'src/nova-cinema.tsx', '.github/workflows/nova-cinema.yml']
   workflow_dispatch:
     inputs:
-          - run: node scripts/nova-demo.mjs
-      - uses: actions/upload-artifact@v4
-        with:
-          name: nova-bilingual-60s-demo
-          path: out/nova-demo/*.mp4
-  production:
+      production:
         description: Run full production on configured local runner
         type: boolean
         default: false
@@ -45,6 +40,12 @@ jobs:
         with:
           name: nova-bilingual-smoke
           path: out/nova-smoke/*.mp4
+      - run: node scripts/nova-demo.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nova-bilingual-60s-demo
+          path: out/nova-demo/*.mp4
+          if-no-files-found: error
   production:
     if: github.event_name == 'workflow_dispatch' && inputs.production
     needs: smoke
