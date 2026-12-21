@@ -5,7 +5,12 @@ on:
     paths: ['scripts/nova-*.mjs', 'src/nova-cinema.tsx', '.github/workflows/nova-cinema.yml']
   workflow_dispatch:
     inputs:
-      production:
+          - run: node scripts/nova-demo.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nova-bilingual-60s-demo
+          path: out/nova-demo/*.mp4
+  production:
         description: Run full production on configured local runner
         type: boolean
         default: false
@@ -18,7 +23,7 @@ permissions:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,7 +35,7 @@ jobs:
           npm run check
       - run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-noto-core
+          sudo apt-get install -y ffmpeg fonts-noto-core espeak-ng
           mkdir -p out/nova-smoke
           npx remotion render src/nova-cinema.tsx NovaCinema out/nova-smoke/ar.mp4 --concurrency=1
           printf '%s' '{"language":"en","scenes":[{"seconds":5,"title":"NOVA Cinema","narration":"English rendering test","visualPrompt":""}]}' > out/nova-smoke/en.json
