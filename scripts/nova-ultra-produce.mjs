@@ -32,7 +32,8 @@ if(!Array.isArray(lines)||lines.length<2||lines.length>40||lines.some(s=>typeof 
 const plan={topic,mode:a.mode,language:a.lang,seconds,source,lines,provider:a.provider};
 writeFileSync(join(out,'plan.json'),JSON.stringify(plan,null,2));
 if(a['plan-only'])process.exit(0);
-if(['chalk','threeD'].includes(a.mode))throw Error('Original chalk/3D renderer is not configured; plan saved, no substitute claimed');
+if(a.mode==='threeD')throw Error('3D renderer is not configured; plan saved, no substitute claimed');
+if(a.mode==='chalk'&&!process.env.NOVA_TABASHEER_DIR)throw Error('Set NOVA_TABASHEER_DIR to the original extracted skill');
 if(a.mode==='documentary'&&source!=='user-script')throw Error('Documentary export requires a reviewed, sourced user script');
 const files=[];
 for(const [i,line] of lines.entries()){
@@ -59,7 +60,11 @@ function stamp(t){const n=Math.round(t*1000);return [Math.floor(n/3600000),Math.
 writeFileSync(join(out,'captions.srt'),tracks.map((s,i)=>(i+1)+'\n'+stamp(s.start)+' --> '+stamp(s.end)+'\n'+s.caption+'\n').join('\n'));
 const props=join(out,'props.json'),raw=join(out,'visual.mp4');
 const isStory=['stickman','nour'].includes(a.mode);
-if(isStory){
+if(a.mode==='chalk'){
+ const chalk=join(out,'chalk-native.mp4');
+ run('python3',['scripts/nova-chalk.py',join(out,'timeline.json'),chalk]);
+ run('ffmpeg',['-v','error','-y','-i',chalk,'-vf','scale=1080:1920:flags=lanczos','-c:v','libx264','-pix_fmt','yuv420p',raw]);
+}else if(isStory){
  writeFileSync(props,JSON.stringify({scenes:tracks,voiceFile:'',style:a.mode,language:a.lang}));
  run('npx',['--no-install','remotion','render','src/nova-ultra/index.tsx',a.mode==='nour'?'NovaNour':'NovaStickman',raw,'--props='+props,'--concurrency=1']);
 }else{
