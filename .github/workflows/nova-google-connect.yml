@@ -1,0 +1,21 @@
+name: NOVA Gemini Connection
+on:
+  push:
+    branches: [nova-video-studio]
+    paths: ['scripts/nova-google-check.mjs', '.github/workflows/nova-google-connect.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  connection:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Read-only connection check
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node scripts/nova-google-check.mjs
