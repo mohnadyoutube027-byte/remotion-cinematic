@@ -1,6 +1,9 @@
 name: NOVA Ultra Cloud
-run-name: NOVA Ultra / ${{ inputs.job_id }}
+run-name: NOVA Ultra / ${{ inputs.job_id || 'cloud-smoke' }}
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/nova-ultra-cloud.yml']
   workflow_dispatch:
     inputs:
       job_id:
@@ -59,11 +62,11 @@ jobs:
           sudo apt-get install -y ffmpeg espeak-ng fonts-noto-core
       - name: Render and validate video
         env:
-          NOVA_TOPIC: ${{ inputs.topic }}
-          NOVA_MODE: ${{ inputs.mode }}
-          NOVA_LANG: ${{ inputs.language }}
-          NOVA_SECONDS: ${{ inputs.seconds }}
-          NOVA_PROVIDER: ${{ inputs.provider }}
+          NOVA_TOPIC: ${{ inputs.topic || 'الصبر' }}
+          NOVA_MODE: ${{ inputs.mode || 'nour' }}
+          NOVA_LANG: ${{ inputs.language || 'ar' }}
+          NOVA_SECONDS: ${{ inputs.seconds || '30' }}
+          NOVA_PROVIDER: ${{ inputs.provider || 'demo' }}
           NOVA_SCRIPT: ${{ inputs.script }}
           NOVA_INPUT_MODEL: ${{ inputs.model }}
           NOVA_GEMINI_MODEL: ${{ vars.NOVA_GEMINI_MODEL }}
