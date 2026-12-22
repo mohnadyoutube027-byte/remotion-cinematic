@@ -1,0 +1,60 @@
+{
+  "scenes": [
+    {
+      "seconds": 8,
+      "visual": "Premium titanium smartphone emerges in an ivory studio; emerald reflections; keep one device.",
+      "camera": "Slow dolly forward",
+      "ar": "نوفا في بي إن، تجربة اتصال سهلة.",
+      "en": "NOVA VPN, a simple connection experience."
+    },
+    {
+      "seconds": 8,
+      "visual": "Same phone, clean ivory display with a conceptual green connection button. Use real interface reference if available.",
+      "camera": "Gentle orbit",
+      "ar": "اتصل بلمسة واحدة.",
+      "en": "Connect with a single tap."
+    },
+    {
+      "seconds": 8,
+      "visual": "Elegant abstract encrypted links circle a globe; restrained emerald lighting.",
+      "camera": "Slow orbital move",
+      "ar": "خصوصيتك أولويتنا.",
+      "en": "Your privacy comes first."
+    },
+    {
+      "seconds": 8,
+      "visual": "Same smartphone in refined studio with subtle shield geometry.",
+      "camera": "Smooth push in",
+      "ar": "تصميم بسيط، وتجربة واضحة.",
+      "en": "Simple design, a clear experience."
+    },
+    {
+      "seconds": 8,
+      "visual": "Close-up of the device and its clean interface, no invented server names.",
+      "camera": "Macro slide",
+      "ar": "تحكم في اتصالك بسهولة.",
+      "en": "Manage your connection with ease."
+    },
+    {
+      "seconds": 8,
+      "visual": "Ivory and emerald reflections with abstract network paths.",
+      "camera": "Slow lateral dolly",
+      "ar": "استمتع بتجربة اتصال مريحة.",
+      "en": "Enjoy a smooth connection experience."
+    },
+    {
+      "seconds": 8,
+      "visual": "Hero shot of the identical phone with space for real logo in post.",
+      "camera": "Slow pull back",
+      "ar": "نوفا في بي إن.",
+      "en": "NOVA VPN."
+    },
+    {
+      "seconds": 4,
+      "visual": "Quiet emerald background, elegant empty center for final wordmark.",
+      "camera": "Locked shot",
+      "ar": "اتصل بثقة.",
+      "en": "Connect with confidence."
+    }
+  ]
+}

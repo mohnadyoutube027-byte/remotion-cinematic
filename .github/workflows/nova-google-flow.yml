@@ -1,0 +1,25 @@
+name: NOVA Google Flow QA
+on:
+  push:
+    branches: [nova-video-studio]
+    paths: ['scripts/nova-google*.mjs', 'examples/nova-google-flow/**', '.github/workflows/nova-google-flow.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: node --check scripts/nova-google.mjs && node --test scripts/nova-google.test.mjs
+      - run: node scripts/nova-google.mjs prompts examples/nova-google-flow/storyboard.json /tmp/nova-flow-prompts.txt ar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nova-flow-prompts
+          path: /tmp/nova-flow-prompts.txt
+          if-no-files-found: error

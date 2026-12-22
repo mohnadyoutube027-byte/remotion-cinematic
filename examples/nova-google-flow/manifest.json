@@ -1,0 +1,8 @@
+{
+  "clips": [
+    "scene-01.mp4",
+    "scene-02.mp4"
+  ],
+  "output": "output/nova-flow.mp4",
+  "quality": "1080p"
+}
