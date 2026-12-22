@@ -1,0 +1,39 @@
+name: NOVA Ultra End-to-End
+on:
+  push:
+    branches: [develop/nova-studio-ultra]
+    paths: ['scripts/nova-ultra-produce.mjs', 'src/nova-ultra/**', '.github/workflows/nova-ultra.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: node --check scripts/nova-ultra-produce.mjs && npm run check
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg espeak-ng fonts-noto-core
+      - name: Produce English stickman video with narration
+        run: node scripts/nova-ultra-produce.mjs --topic patience --mode stickman --lang en --seconds 30 --provider demo --out out/ultra-en
+      - name: Produce Arabic Nour video with narration
+        run: node scripts/nova-ultra-produce.mjs --topic الصبر --mode nour --lang ar --seconds 30 --provider demo --out out/ultra-ar
+      - name: Produce motion graphics demo
+        run: node scripts/nova-ultra-produce.mjs --topic patience --mode motion --lang en --seconds 30 --provider demo --out out/ultra-motion
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nova-ultra-end-to-end
+          path: |
+            out/ultra-*/**/final.mp4
+            out/ultra-*/**/plan.json
+            out/ultra-*/**/qa.json
+            out/ultra-*/**/captions.srt
+            out/ultra-*/**/timeline.json
+          if-no-files-found: warn
