@@ -1,0 +1,101 @@
+name: NOVA Ultra Cloud
+run-name: NOVA Ultra / ${{ inputs.job_id }}
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: Job identifier (optional)
+        type: string
+        default: manual
+      topic:
+        description: Video topic (public repository; no private data)
+        type: string
+        required: true
+        default: الصبر
+      mode:
+        type: choice
+        options: [stickman, nour, motion, reels, cinema, documentary]
+        default: nour
+      language:
+        type: choice
+        options: [ar, en]
+        default: ar
+      seconds:
+        type: choice
+        options: ['15', '30', '45', '60', '90', '120']
+        default: '30'
+      provider:
+        type: choice
+        options: [demo, script, gemini]
+        default: demo
+      script:
+        description: Narration (one sentence per line; public, no sensitive data)
+        type: string
+        default: ''
+      model:
+        description: Gemini model (optional if NOVA_GEMINI_MODEL is configured)
+        type: string
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: nova-ultra-cloud
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 6124e4171d879ddb843c7ace5385109fdc1ffa33
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg espeak-ng fonts-noto-core
+      - name: Render and validate video
+        env:
+          NOVA_TOPIC: ${{ inputs.topic }}
+          NOVA_MODE: ${{ inputs.mode }}
+          NOVA_LANG: ${{ inputs.language }}
+          NOVA_SECONDS: ${{ inputs.seconds }}
+          NOVA_PROVIDER: ${{ inputs.provider }}
+          NOVA_SCRIPT: ${{ inputs.script }}
+          NOVA_INPUT_MODEL: ${{ inputs.model }}
+          NOVA_GEMINI_MODEL: ${{ vars.NOVA_GEMINI_MODEL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          node --input-type=module <<'JS'
+          import {spawnSync} from 'node:child_process';
+          import {writeFileSync} from 'node:fs';
+          const e=process.env;
+          const args=['scripts/nova-ultra-produce.mjs','--topic',e.NOVA_TOPIC,'--mode',e.NOVA_MODE,'--lang',e.NOVA_LANG,'--seconds',e.NOVA_SECONDS,'--out','out/cloud'];
+          if(e.NOVA_PROVIDER==='script'){
+            if(!e.NOVA_SCRIPT.trim())throw Error('Script required');
+            writeFileSync('nova-cloud-script.txt',e.NOVA_SCRIPT);
+            args.push('--script','nova-cloud-script.txt','--provider','demo');
+          }else if(e.NOVA_PROVIDER==='gemini'){
+            args.push('--provider','gemini');
+            if(e.NOVA_INPUT_MODEL)args.push('--model',e.NOVA_INPUT_MODEL);
+          }else{
+            if(e.NOVA_SECONDS!=='30')throw Error('Fixed demo supports 30 seconds');
+            args.push('--provider','demo');
+          }
+          const r=spawnSync(process.execPath,args,{stdio:'inherit'});
+          if(r.error)throw r.error;
+          process.exit(r.status??1);
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nova-cloud-video
+          path: |
+            out/cloud/**/final.mp4
+            out/cloud/**/qa.json
+            out/cloud/**/captions.srt
+            out/cloud/**/plan.json
+          if-no-files-found: error
+          retention-days: 7
