@@ -32,7 +32,7 @@ if(!Array.isArray(lines)||lines.length<2||lines.length>40||lines.some(s=>typeof 
 const plan={topic,mode:a.mode,language:a.lang,seconds,source,lines,provider:a.provider};
 writeFileSync(join(out,'plan.json'),JSON.stringify(plan,null,2));
 if(a['plan-only'])process.exit(0);
-if(a.mode==='threeD')throw Error('3D renderer is not configured; plan saved, no substitute claimed');
+
 if(a.mode==='chalk'&&!process.env.NOVA_TABASHEER_DIR)throw Error('Set NOVA_TABASHEER_DIR to the original extracted skill');
 if(a.mode==='documentary'&&source!=='user-script')throw Error('Documentary export requires a reviewed, sourced user script');
 const files=[];
@@ -60,7 +60,16 @@ function stamp(t){const n=Math.round(t*1000);return [Math.floor(n/3600000),Math.
 writeFileSync(join(out,'captions.srt'),tracks.map((s,i)=>(i+1)+'\n'+stamp(s.start)+' --> '+stamp(s.end)+'\n'+s.caption+'\n').join('\n'));
 const props=join(out,'props.json'),raw=join(out,'visual.mp4');
 const isStory=['stickman','nour'].includes(a.mode);
-if(a.mode==='chalk'){
+if(a.mode==='threeD'){
+ const frames=join(out,'frames');mkdirSync(frames,{recursive:true});
+ run(process.env.NOVA_BLENDER_BIN??'blender',['-b','-t','2','-P','scripts/nova-blender.py','--',join(out,'timeline.json'),frames]);
+ // Copy subtitles to a controlled temporary directory for safe ffmpeg filter paths.
+ const safe=mkdtempSync('/tmp/nova-3d-');
+ try {
+  writeFileSync(join(safe,'captions.srt'),readFileSync(join(out,'captions.srt')));
+  run('ffmpeg',['-v','error','-y','-framerate','30','-start_number','1','-i',join(frames,'frame-%04d.png'),'-vf',"scale=1080:1920:flags=lanczos,subtitles="+join(safe,'captions.srt')+":force_style='FontName=Noto Sans Arabic,FontSize=20,Alignment=2,MarginV=28'",'-c:v','libx264','-pix_fmt','yuv420p',raw]);
+ }finally{rmSync(safe,{recursive:true,force:true})}
+}else if(a.mode==='chalk'){
  const chalk=join(out,'chalk-native.mp4');
  run('python3',['scripts/nova-chalk.py',join(out,'timeline.json'),chalk]);
  run('ffmpeg',['-v','error','-y','-i',chalk,'-vf','scale=1080:1920:flags=lanczos','-c:v','libx264','-pix_fmt','yuv420p',raw]);
@@ -76,4 +85,4 @@ const final=join(out,'final.mp4');
 run('ffmpeg',['-v','error','-y','-i',raw,'-i',join(out,'voice.wav'),'-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','aac','-b:a','128k','-af','apad','-t',String(Math.round(elapsed*30)/30),'-movflags','+faststart',final]);
 const info=probe(final),v=info.streams.find(s=>s.codec_type==='video'),audio=info.streams.find(s=>s.codec_type==='audio');
 if(v?.width!==1080||v?.height!==1920||v?.codec_name!=='h264'||v?.r_frame_rate!=='30/1'||audio?.codec_name!=='aac'||Math.abs(Number(info.format.duration)-seconds)>1)throw Error('Final QA failed');
-writeFileSync(join(out,'qa.json'),JSON.stringify({passed:true,info,alignment:'measured scene-level, not word-level',voice:a.voice,visualLevel:'procedural prototype',source},null,2));console.log('Verified '+final);
+writeFileSync(join(out,'qa.json'),JSON.stringify({passed:true,info,alignment:'measured scene-level, not word-level',voice:a.voice,visualLevel:a.mode==='threeD'?'Blender mesh prototype':a.mode==='chalk'?'Tabasheer procedural prototype':'procedural prototype',source},null,2));console.log('Verified '+final);
